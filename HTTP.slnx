@@ -1,0 +1,13 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="DebugDLL" />
+    <BuildType Name="ProductionRelease" />
+    <BuildType Name="ProductionReleaseDLL" />
+    <BuildType Name="Release" />
+    <BuildType Name="ReleaseDLL" />
+    <Platform Name="x64" />
+  </Configurations>
+  <Project Path="HTTP.vcxproj" Id="cd88b391-b7b9-47d5-af8d-153fcb2b5a2b" />
+  <Project Path="JSON/JSON.vcxproj" Id="f6b57139-d9f3-4b02-aa92-4e1f417649da" />
+</Solution>

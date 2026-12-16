@@ -121,6 +121,13 @@ namespace web
 		return *this;
 	}
 
+	HttpBuilder& HttpBuilder::queryRequest()
+	{
+		method = "QUERY";
+
+		return *this;
+	}
+
 	HttpBuilder& HttpBuilder::parameters(std::string_view parameters)
 	{
 		if (method != "CONNECT")

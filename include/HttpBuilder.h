@@ -95,6 +95,10 @@ namespace web
 		/// @return Self
 		HttpBuilder& patchRequest();
 
+		/// @brief Set QUERY request
+		/// @return Self
+		HttpBuilder& queryRequest();
+
 		/// @brief Append key - value parameters
 		/// @tparam StringT 
 		/// @tparam T 
