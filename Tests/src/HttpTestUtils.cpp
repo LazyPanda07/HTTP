@@ -20,7 +20,7 @@ std::string getPostRequest()
 		"Connection: close\r\n"
 		"Accept: */*\r\n"
 		"User-Agent: Mozilla/4.0 (compatible; esp8266 Lua; Windows NT 5.1)\r\n"
-		"Content-Length: 96\r\n"
+		"Content-Length: 97\r\n"
 		"Content-Type: application/json\r\n"
 		"Empty-Header: \r\n"
 		"\r\n"s +
@@ -44,7 +44,8 @@ std::string getPostRequestJSON()
   "intValue": 1500,
   "doubleValue": 228.322000,
   "nullValue": null
-})";
+}
+)";
 }
 
 std::string getHTTPResponse()
