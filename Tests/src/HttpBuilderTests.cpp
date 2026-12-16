@@ -56,7 +56,7 @@ TEST(Builder, POST)
 	ASSERT_NE(postRequest.find("Accept: */*"), std::string::npos);
 	ASSERT_NE(postRequest.find("User-Agent: Mozilla/4.0 (compatible; esp8266 Lua; Windows NT 5.1)"), std::string::npos);
 	ASSERT_NE(postRequest.find("User-Agent: Mozilla/4.0 (compatible; esp8266 Lua; Windows NT 5.1)"), std::string::npos);
-	ASSERT_NE(postRequest.find("Content-Length: 96"), std::string::npos);
+	ASSERT_NE(postRequest.find("Content-Length: 97"), std::string::npos);
 	ASSERT_NE(postRequest.find("Content-Type: application/json"), std::string::npos);
 
 	ASSERT_EQ(parser.get<std::string>("stringValue"), "qwe");

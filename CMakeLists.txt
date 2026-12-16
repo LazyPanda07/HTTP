@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.27.0)
+cmake_minimum_required(VERSION 4.0.0)
 
 set(CMAKE_CXX_STANDARD 20)
 option(BUILD_SHARED_LIBS "" OFF)
@@ -11,7 +11,7 @@ if (${BUILD_SHARED_LIBS})
 	add_definitions(-DHTTP_DLL)
 endif ()
 
-project(HTTP VERSION 1.17.4)
+project(HTTP VERSION 1.17.5)
 
 add_library(
 	${PROJECT_NAME}

@@ -107,7 +107,7 @@ namespace web
 {
 	std::string getHTTPLibraryVersion()
 	{
-		std::string version = "1.17.4";
+		std::string version = "1.17.5";
 
 		return version;
 	}

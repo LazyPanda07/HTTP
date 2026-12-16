@@ -22,7 +22,8 @@ static const std::unordered_set<std::string> methods =
 	"DELETE",
 	"CONNECT",
 	"GET",
-	"TRACE"
+	"TRACE",
+	"QUERY"
 };
 
 namespace web
@@ -364,6 +365,8 @@ namespace web
 
 		if (auto it = headers.find(transferEncodingHeader); it != headers.end())
 		{
+			// TODO: add optional encodings
+
 			static const std::unordered_map<std::string, void (HttpParser::*)(std::string_view httpMessage, bool isUTF8)> transferTypeParsers =
 			{
 				{ chunkEncoded, &HttpParser::parseChunkEncoded }
