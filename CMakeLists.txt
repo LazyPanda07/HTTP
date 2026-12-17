@@ -11,7 +11,7 @@ if (${BUILD_SHARED_LIBS})
 	add_definitions(-DHTTP_DLL)
 endif ()
 
-project(HTTP VERSION 1.17.5)
+project(HTTP VERSION 1.17.6)
 
 add_library(
 	${PROJECT_NAME}
