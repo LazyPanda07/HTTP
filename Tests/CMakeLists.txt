@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.27.0)
 
 set(CMAKE_CXX_STANDARD 20)
 set(GTEST_VERSION 1.17.0)
+option(WITH_ZLIB "" OFF)
 
 project(Tests)
 
@@ -55,11 +56,21 @@ target_link_directories(
 )
 
 target_link_libraries(
-	${PROJECT_NAME}
+	${PROJECT_NAME} PRIVATE
 	HTTP
 	JSON
 	gtest
 	gtest_main
 )
 
+if (${WITH_ZLIB})
+	target_link_libraries(
+		${PROJECT_NAME} PRIVATE
+		zs
+	)
+
+	add_definitions(-D__WITH_ZLIB__)
+endif()
+
 install(TARGETS ${PROJECT_NAME} DESTINATION ${CMAKE_BINARY_DIR}/bin)
+install(DIRECTORY assets DESTINATION ${CMAKE_BINARY_DIR}/bin)

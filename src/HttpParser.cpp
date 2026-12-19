@@ -32,10 +32,11 @@ static const std::unordered_set<std::string> methods =
 };
 
 static constexpr std::string_view chunkEncoded = "chunked";
+
+#ifdef __WITH_ZLIB__
 static constexpr std::string_view deflateEncoded = "deflate";
 static constexpr std::string_view gzipEncoded = "gzip";
 
-#ifdef __WITH_ZLIB__
 static std::string decompress(std::string_view input, int mode);
 #endif
 
@@ -223,9 +224,11 @@ namespace web
 	{
 		if (body.size())
 		{
+			std::string_view data(body.data(), body.size());
+
 			body = isUtf8 ?
-				json::utility::toUTF8JSON(decompress(body, -MAX_WBITS), CP_UTF8) :
-				decompress(body, -MAX_WBITS);
+				json::utility::toUTF8JSON(decompress(data, -MAX_WBITS), CP_UTF8) :
+				decompress(data, -MAX_WBITS);
 		}
 		else if (chunks.size())
 		{
@@ -233,13 +236,15 @@ namespace web
 
 			temp.reserve(chunks.size());
 
-			for (std::string_view chunk : chunks)
+			for (const std::string& chunk : chunks)
 			{
+				std::string_view data(chunk.data(), chunk.size());
+
 				temp.emplace_back
 				(
 					isUtf8 ?
-					json::utility::toUTF8JSON(decompress(chunk, -MAX_WBITS), CP_UTF8) :
-					decompress(chunk, -MAX_WBITS)
+					json::utility::toUTF8JSON(decompress(data, -MAX_WBITS), CP_UTF8) :
+					decompress(data, -MAX_WBITS)
 				);
 			}
 
@@ -253,9 +258,11 @@ namespace web
 
 		if (body.size())
 		{
+			std::string_view data(body.data(), body.size());
+
 			body = isUtf8 ?
-				json::utility::toUTF8JSON(decompress(body, MAX_WBITS + gzipHeader), CP_UTF8) :
-				decompress(body, MAX_WBITS + gzipHeader);
+				json::utility::toUTF8JSON(decompress(data, MAX_WBITS + gzipHeader), CP_UTF8) :
+				decompress(data, MAX_WBITS + gzipHeader);
 		}
 		else if (chunks.size())
 		{
@@ -263,13 +270,15 @@ namespace web
 
 			temp.reserve(chunks.size());
 
-			for (std::string_view chunk : chunks)
+			for (const std::string& chunk : chunks)
 			{
+				std::string_view data(chunk.data(), chunk.size());
+
 				temp.emplace_back
 				(
 					isUtf8 ?
-					json::utility::toUTF8JSON(decompress(chunk, MAX_WBITS + gzipHeader), CP_UTF8) :
-					decompress(chunk, MAX_WBITS + gzipHeader)
+					json::utility::toUTF8JSON(decompress(data, MAX_WBITS + gzipHeader), CP_UTF8) :
+					decompress(data, MAX_WBITS + gzipHeader)
 				);
 			}
 
@@ -672,6 +681,10 @@ std::string decompress(std::string_view input, int mode)
 			std::copy(buffer.begin(), buffer.begin() + stream.total_out, std::back_inserter(result));
 		}
 		while (errorCode != Z_STREAM_END);
+
+		inflateEnd(&stream);
+
+		return result;
 	}
 	catch (const std::exception&)
 	{
@@ -679,7 +692,5 @@ std::string decompress(std::string_view input, int mode)
 
 		throw;
 	}
-
-	inflateEnd(&stream);
 }
 #endif

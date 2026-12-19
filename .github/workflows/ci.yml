@@ -304,8 +304,43 @@ jobs:
         pre-execute: export LD_LIBRARY_PATH=${LD_LIBRARY_PATH}:$(pwd)
 
 
+  compress-tests:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, ubuntu-26.04-arm, windows-11-arm]
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        submodules: recursive
+
+    - name: Build
+      run: |
+        mkdir build
+        cd build
+        cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=../HTTP -DWITH_ZLIB=ON -G "Ninja" ..
+        cmake --build . -j
+        cmake --install .
+
+    - name: Build tests
+      working-directory: Tests
+      run: |
+        mkdir build
+        cd build
+        cmake -DCMAKE_BUILD_TYPE=Release -DWITH_ZLIB=ON -G "Ninja" ..
+        cmake --build . -j
+        cmake --install .
+
+    - name: Tests
+      shell: bash
+      working-directory: Tests/build/bin
+      run: ./Tests
+
+
   publish:
-    needs: [windows-tests, linux-tests, linux-aarch64-tests, memory-leak-tests, windows-aarch64-tests]
+    needs: [windows-tests, linux-tests, linux-aarch64-tests, memory-leak-tests, windows-aarch64-tests, compress-tests]
     runs-on: ubuntu-latest
 
     steps:
