@@ -66,7 +66,7 @@ target_link_libraries(
 if (${WITH_ZLIB})
 	target_link_libraries(
 		${PROJECT_NAME} PRIVATE
-		zs
+		z
 	)
 
 	add_definitions(-D__WITH_ZLIB__)

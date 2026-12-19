@@ -22,6 +22,6 @@ set_target_properties(zlibstatic PROPERTIES
 if (WIN32)
 	set_target_properties(
 		zlibstatic PROPERTIES
-		ARCHIVE_OUTPUT_NAME zs
+		ARCHIVE_OUTPUT_NAME z
 	)
 endif()
