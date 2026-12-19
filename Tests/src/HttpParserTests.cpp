@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <iostream>
+#include <fstream>
 
 #include "HttpParser.h"
 #include "HttpBuilder.h"
@@ -140,3 +141,21 @@ TEST(Parser, RequestWithoutSpaces)
 	ASSERT_EQ(headers.at("User-Agent"), "curl/8.10.1");
 	ASSERT_EQ(headers.at("Accept"), "*/*");
 }
+
+#ifdef __WITH_ZLIB__
+TEST(Parser, Deflate)
+{
+	std::ifstream in("assets/request-deflate.http", std::ios::binary);
+	web::HttpParser parser((std::ostringstream() << in.rdbuf()).str());
+
+	ASSERT_EQ(parser.getBody(), "Hello, World!");
+}
+
+TEST(Parser, Gzip)
+{
+	std::ifstream in("assets/request-gzip.http", std::ios::binary);
+	web::HttpParser parser((std::ostringstream() << in.rdbuf()).str());
+
+	ASSERT_EQ(parser.getBody(), "Hello, World!");
+}
+#endif
