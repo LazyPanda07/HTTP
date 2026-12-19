@@ -2,9 +2,14 @@
 
 #include <iterator>
 #include <format>
+#include <array>
 #include <algorithm>
 #include <unordered_set>
 #include <functional>
+
+#ifdef __WITH_ZLIB__
+#include <zlib.h>
+#endif
 
 #include "HttpParserException.h"
 
@@ -26,13 +31,21 @@ static const std::unordered_set<std::string> methods =
 	"QUERY"
 };
 
+static constexpr std::string_view chunkEncoded = "chunked";
+static constexpr std::string_view deflateEncoded = "deflate";
+static constexpr std::string_view gzipEncoded = "gzip";
+
+#ifdef __WITH_ZLIB__
+static std::string decompress(std::string_view input, int mode);
+#endif
+
 namespace web
 {
 	const std::unordered_map<std::string_view, std::function<void(HttpParser&, std::string_view)>> HttpParser::contentTypeParsers =
 	{
-		{ HttpParser::urlEncoded, [](HttpParser& parser, std::string_view data) { parser.parseQueryParameter(data); }},
-		{ HttpParser::jsonEncoded, [](HttpParser& parser, std::string_view data) { parser.jsonParser.setJSONData(data); }},
-		{ HttpParser::multipartEncoded, [](HttpParser& parser, std::string_view data) { parser.parseMultipart(data); }},
+		{ HttpParser::urlEncoded, [](HttpParser& parser, std::string_view data) { parser.parseQueryParameter(data); } },
+		{ HttpParser::jsonEncoded, [](HttpParser& parser, std::string_view data) { parser.jsonParser.setJSONData(data); } },
+		{ HttpParser::multipartEncoded, [](HttpParser& parser, std::string_view data) { parser.parseMultipart(data); } },
 	};
 
 	HttpParser::ReadOnlyBuffer::ReadOnlyBuffer(std::string_view view)
@@ -92,7 +105,7 @@ namespace web
 
 		queryParameters.try_emplace(move(key), move(value));
 	}
-	
+
 	void HttpParser::parseMultipart(std::string_view data)
 	{
 		constexpr std::string_view boundaryText = "boundary=";
@@ -140,7 +153,7 @@ namespace web
 		}
 	}
 
-	void HttpParser::parseChunkEncoded(std::string_view httpMessage, bool isUTF8)
+	void HttpParser::parseChunkEncoded(std::string_view httpMessage, bool isUtf8)
 	{
 		size_t chunksStart = httpMessage.find(crlfcrlf);
 
@@ -197,13 +210,73 @@ namespace web
 
 			chunksData.ignore(constants::crlf.size());
 
-			std::string& chunk = isUTF8 ?
+			std::string& chunk = isUtf8 ?
 				chunks.emplace_back(json::utility::toUTF8JSON(value, CP_UTF8)) :
-				chunks.emplace_back(move(value));
+				chunks.emplace_back(std::move(value));
 
 			chunksSize += chunk.size();
 		}
 	}
+
+#ifdef __WITH_ZLIB__
+	void HttpParser::parseDeflateEncoded(std::string_view httpMessage, bool isUtf8)
+	{
+		if (body.size())
+		{
+			body = isUtf8 ?
+				json::utility::toUTF8JSON(decompress(body, -MAX_WBITS), CP_UTF8) :
+				decompress(body, -MAX_WBITS);
+		}
+		else if (chunks.size())
+		{
+			std::vector<std::string> temp;
+
+			temp.reserve(chunks.size());
+
+			for (std::string_view chunk : chunks)
+			{
+				temp.emplace_back
+				(
+					isUtf8 ?
+					json::utility::toUTF8JSON(decompress(chunk, -MAX_WBITS), CP_UTF8) :
+					decompress(chunk, -MAX_WBITS)
+				);
+			}
+
+			chunks = std::move(temp);
+		}
+	}
+
+	void HttpParser::parseGzipEncoded(std::string_view httpMessage, bool isUtf8)
+	{
+		constexpr int32_t gzipHeader = 16;
+
+		if (body.size())
+		{
+			body = isUtf8 ?
+				json::utility::toUTF8JSON(decompress(body, MAX_WBITS + gzipHeader), CP_UTF8) :
+				decompress(body, MAX_WBITS + gzipHeader);
+		}
+		else if (chunks.size())
+		{
+			std::vector<std::string> temp;
+
+			temp.reserve(chunks.size());
+
+			for (std::string_view chunk : chunks)
+			{
+				temp.emplace_back
+				(
+					isUtf8 ?
+					json::utility::toUTF8JSON(decompress(chunk, MAX_WBITS + gzipHeader), CP_UTF8) :
+					decompress(chunk, MAX_WBITS + gzipHeader)
+				);
+			}
+
+			chunks = std::move(temp);
+		}
+	}
+#endif
 
 	HttpParser::HttpParser() :
 		chunksSize(0),
@@ -242,7 +315,7 @@ namespace web
 		}
 
 		std::string_view firstString(httpMessage.data(), nextString);
-		
+
 		if (std::string_view temp = firstString.substr(0, firstString.find(' ')); temp.find("HTTP") == std::string_view::npos)
 		{
 			method = temp;
@@ -361,33 +434,57 @@ namespace web
 			headers.try_emplace(std::move(header), std::move(value));
 		}
 
-		bool isUTF8 = httpMessage.find(utf8Encoded) != std::string::npos;
+		bool isUtf8 = httpMessage.find(utf8Encoded) != std::string::npos;
 
-		if (auto it = headers.find(transferEncodingHeader); it != headers.end())
+		if (auto it = headers.find(contentLengthHeader); it != headers.end())
 		{
-			// TODO: add optional encodings
-
-			static const std::unordered_map<std::string, void (HttpParser::*)(std::string_view httpMessage, bool isUTF8)> transferTypeParsers =
-			{
-				{ chunkEncoded, &HttpParser::parseChunkEncoded }
-			};
-
-			if (!transferTypeParsers.contains(it->second))
-			{
-				throw exceptions::HttpParserException("Not supported transfer encoding: " + it->second);
-			}
-
-			std::invoke(transferTypeParsers.at(it->second), *this, httpMessage, isUTF8);
-		}
-		else if (it = headers.find(contentLengthHeader); it != headers.end())
-		{
-			if (isUTF8)
+			if (isUtf8)
 			{
 				body = json::utility::toUTF8JSON(std::string_view(httpMessage.begin() + httpMessage.find(crlfcrlf) + crlfcrlf.size(), httpMessage.end()), CP_UTF8);
 			}
 			else
 			{
 				body = std::string(httpMessage.begin() + httpMessage.find(crlfcrlf) + crlfcrlf.size(), httpMessage.end());
+			}
+		}
+
+		if (auto it = headers.find(transferEncodingHeader); it != headers.end())
+		{
+			constexpr auto calculateSize = []() -> size_t
+				{
+					size_t result = 1;
+
+#ifdef __WITH_ZLIB__
+					result += 2;
+#endif
+
+					return result;
+				};
+
+			constexpr std::array<std::pair<std::string_view, void (HttpParser::*)(std::string_view httpMessage, bool isUTF8)>, calculateSize()> transferTypeParsers =
+			{
+				std::make_pair(chunkEncoded, &HttpParser::parseChunkEncoded)
+#ifdef __WITH_ZLIB__
+				, std::make_pair(deflateEncoded, &HttpParser::parseDeflateEncoded),
+				std::make_pair(gzipEncoded, &HttpParser::parseGzipEncoded)
+#endif
+			};
+
+			bool called = false;
+
+			for (const auto& [key, value] : transferTypeParsers)
+			{
+				if (it->second.find(key) != std::string::npos)
+				{
+					called = true;
+
+					std::invoke(value, *this, httpMessage, isUtf8);
+				}
+			}
+
+			if (!called)
+			{
+				throw exceptions::HttpParserException(std::format("Not supported transfer encoding: {}", it->second));
 			}
 		}
 
@@ -537,3 +634,52 @@ namespace web
 		return inputStream;
 	}
 }
+
+#ifdef __WITH_ZLIB__
+std::string decompress(std::string_view input, int mode)
+{
+	constexpr size_t kib = 1024;
+	constexpr size_t bufferSize = 4 * kib; // 4 KiB
+
+	z_stream stream = {};
+
+	if (inflateInit2(&stream, mode) != Z_OK)
+	{
+		throw std::runtime_error(std::format("Error in inflateInit2 with {}", mode));
+	}
+
+	try
+	{
+		int errorCode = 0;
+		std::vector<uint8_t> buffer(bufferSize);
+		std::string result;
+
+		stream.next_in = reinterpret_cast<Bytef*>(const_cast<char*>(input.data()));
+		stream.avail_in = static_cast<uInt>(input.size());
+
+		do
+		{
+			stream.next_out = buffer.data();
+			stream.avail_out = static_cast<uInt>(buffer.size());
+
+			errorCode = inflate(&stream, Z_NO_FLUSH);
+
+			if (errorCode != Z_OK && errorCode != Z_STREAM_END)
+			{
+				throw std::runtime_error(zError(errorCode));
+			}
+
+			std::copy(buffer.begin(), buffer.begin() + stream.total_out, std::back_inserter(result));
+		}
+		while (errorCode != Z_STREAM_END);
+	}
+	catch (const std::exception&)
+	{
+		inflateEnd(&stream);
+
+		throw;
+	}
+
+	inflateEnd(&stream);
+}
+#endif

@@ -40,6 +40,36 @@ jobs:
         path: build/install-dir
 
 
+  windows-aarch64-build:
+    runs-on: windows-11-arm
+    strategy:
+      matrix:
+        configuration: [Debug, Release]
+        shared: [[ON, DLL], [OFF, ""]]
+
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        submodules: recursive
+
+    - name: Enable NMake
+      uses: ilammy/msvc-dev-cmd@v1.13.0
+      
+    - name: Build
+      run: |
+          mkdir build
+          cd build
+          cmake -DCMAKE_BUILD_TYPE=${{ matrix.configuration }} -DCMAKE_INSTALL_PREFIX=install-dir -DBUILD_SHARED_LIBS=${{ matrix.shared[0] }} -G "Ninja" ..
+          cmake --build . -j
+          cmake --install .
+
+    - name: Upload artifacts
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ matrix.configuration }}${{ matrix.shared[1] }}_WindowsARM
+        path: build/install-dir
+
+
   linux-build:
     runs-on: ubuntu-latest
     container:
@@ -116,6 +146,42 @@ jobs:
       uses: actions/download-artifact@v8
       with:
         name: ${{ matrix.configuration }}${{ matrix.shared[1] }}_Windows
+        path: HTTP
+        
+    - name: Build tests
+      working-directory: ${{ github.workspace }}/Tests
+      run: |
+          mkdir build
+          cd build
+          cmake -DCMAKE_BUILD_TYPE=${{ matrix.configuration }} -G "Ninja" ..
+          cmake --build . -j
+          cmake --install .
+
+    - name: Tests
+      working-directory: ${{ github.workspace }}/Tests/build/bin
+      run: .\Tests.exe
+
+
+  windows-aarch64-tests:
+    needs: [windows-aarch64-build]
+    runs-on: windows-11-arm
+    strategy:
+      matrix:
+        configuration: [Debug, Release]
+        shared: [[ON, DLL], [OFF, ""]]
+
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        submodules: recursive
+
+    - name: Enable NMake
+      uses: ilammy/msvc-dev-cmd@v1.13.0
+
+    - name: Download artifacts
+      uses: actions/download-artifact@v8
+      with:
+        name: ${{ matrix.configuration }}${{ matrix.shared[1] }}_WindowsARM
         path: HTTP
         
     - name: Build tests
@@ -239,7 +305,7 @@ jobs:
 
 
   publish:
-    needs: [windows-tests, linux-tests, linux-aarch64-tests, memory-leak-tests]
+    needs: [windows-tests, linux-tests, linux-aarch64-tests, memory-leak-tests, windows-aarch64-tests]
     runs-on: ubuntu-latest
 
     steps:
@@ -256,11 +322,18 @@ jobs:
       uses: actions/download-artifact@v8
       
     - name: Setup Windows build list
-      run: echo "WINDOWS_BUILD_LIST="$(ls | grep Windows)"" >> ${GITHUB_ENV}
-      
+      run: echo "WINDOWS_BUILD_LIST="$(ls | grep Windows | grep -v ARM)"" >> ${GITHUB_ENV}
+    
+    - name: Setup Windows ARM build list
+      run: echo "WINDOWS_ARM_BUILD_LIST="$(ls | grep WindowsARM)"" >> ${GITHUB_ENV}
+
     - name: Create Windows zip
       if: ${{ env.CURRENT_BRANCH == 'main' }}
       run: zip -r windows.zip ${{ env.WINDOWS_BUILD_LIST }}
+
+    - name: Create Windows ARM zip
+      if: ${{ env.CURRENT_BRANCH == 'main' }}
+      run: zip -r windows_aarch64.zip ${{ env.WINDOWS_ARM_BUILD_LIST }}
 
     - name: Create Linux zip
       if: ${{ env.CURRENT_BRANCH == 'main' }}

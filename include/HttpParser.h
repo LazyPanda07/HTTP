@@ -26,7 +26,6 @@ namespace web
 		static inline const std::string contentTypeHeader = "Content-Type";
 		static inline const std::string transferEncodingHeader = "Transfer-Encoding";
 		static inline const std::string utf8Encoded = "charset=utf-8";
-		static inline const std::string chunkEncoded = "chunked";
 		static inline constexpr std::string_view crlfcrlf = "\r\n\r\n";
 
 	public:
@@ -60,7 +59,13 @@ namespace web
 		void parseContentType();
 
 	private:
-		void parseChunkEncoded(std::string_view httpMessage, bool isUTF8);
+		void parseChunkEncoded(std::string_view httpMessage, bool isUtf8);
+
+#ifdef __WITH_ZLIB__
+		void parseDeflateEncoded(std::string_view httpMessage, bool isUtf8);
+
+		void parseGzipEncoded(std::string_view httpMessage, bool isUtf8);
+#endif
 
 	public:
 		HttpParser();
