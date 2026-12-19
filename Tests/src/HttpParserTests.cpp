@@ -145,7 +145,7 @@ TEST(Parser, RequestWithoutSpaces)
 #ifdef __WITH_ZLIB__
 TEST(Parser, Deflate)
 {
-	std::ifstream in("assets/request-deflate.http");
+	std::ifstream in("assets/request-deflate.http", std::ios::binary);
 	web::HttpParser parser((std::ostringstream() << in.rdbuf()).str());
 
 	ASSERT_EQ(parser.getBody(), "Hello, World!");
@@ -153,7 +153,7 @@ TEST(Parser, Deflate)
 
 TEST(Parser, Gzip)
 {
-	std::ifstream in("assets/request-gzip.http");
+	std::ifstream in("assets/request-gzip.http", std::ios::binary);
 	web::HttpParser parser((std::ostringstream() << in.rdbuf()).str());
 
 	ASSERT_EQ(parser.getBody(), "Hello, World!");
