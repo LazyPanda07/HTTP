@@ -345,7 +345,14 @@ constexpr std::optional<std::string_view> encodeSymbol(char symbol)
 {
 	if (symbol >= 0x20 && symbol < 0x7F)
 	{
-		return std::format("%{:X}", symbol);
+		// https://www.tunnelsup.com/html-escape-codes/
+		if (symbol <= 0x2F || 
+			(symbol >= 0x3A && symbol <= 0x40) || 
+			(symbol >= 0x5B && symbol <= 0x60) ||
+			symbol >= 0x7B && symbol <= 0x7E)
+		{
+			return std::format("%%{:X}", symbol);
+		}
 	}
 
 	return std::nullopt;
@@ -353,9 +360,9 @@ constexpr std::optional<std::string_view> encodeSymbol(char symbol)
 
 std::optional<char> decodeSymbol(std::string_view symbol)
 {
-	static const std::unordered_map<std::string_view, char, web::InsensitiveStringHash, web::InsensitiveStringEqual> symbols = []()
+	static const std::unordered_map<std::string, char, web::InsensitiveStringHash, web::InsensitiveStringEqual> symbols = []()
 		{
-			std::unordered_map<std::string_view, char, web::InsensitiveStringHash, web::InsensitiveStringEqual> result;
+			std::unordered_map<std::string, char, web::InsensitiveStringHash, web::InsensitiveStringEqual> result;
 
 			for (size_t i = 0x20; i < 0x7F; i++)
 			{
@@ -365,7 +372,7 @@ std::optional<char> decodeSymbol(std::string_view symbol)
 			return result;
 		}();
 	
-	auto it = symbols.find(symbol);
+	auto it = symbols.find(std::string(symbol));
 
 	return it != symbols.end() ? it->second : std::optional<char>();
 }

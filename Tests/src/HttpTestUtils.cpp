@@ -15,7 +15,7 @@ std::string getPostRequest()
 	using namespace std::string_literals;
 
 	return
-		"POST /post HTTP/1.1\r\n"
+		"POST /post?name=John%20Doe HTTP/1.1\r\n"
 		"Host: httpbin.org\r\n"
 		"Connection: close\r\n"
 		"Accept: */*\r\n"

@@ -38,6 +38,7 @@ TEST(Builder, POST)
 	std::string postRequest = web::HttpBuilder()
 		.postRequest()
 		.parameters("post")
+		.queryParameters("name", "John Doe")
 		.headers
 		(
 			"Host", "httpbin.org",
@@ -49,7 +50,7 @@ TEST(Builder, POST)
 		.build(json);
 	json::JsonParser parser = web::HttpParser(postRequest).getJson();
 
-	ASSERT_EQ(postRequest.size(), getPostRequest().size());
+	ASSERT_EQ(postRequest.size(), getPostRequest().size()) << postRequest;
 
 	ASSERT_NE(postRequest.find("Host: httpbin.org"), std::string::npos);
 	ASSERT_NE(postRequest.find("Connection: close"), std::string::npos);
