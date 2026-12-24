@@ -133,7 +133,7 @@ namespace web
 
 	std::string decodeUrl(std::string_view data)
 	{
-		static constexpr size_t encodedSymbolSize = 3;
+		constexpr size_t encodedSymbolSize = 3;
 
 		std::string result;
 
@@ -141,6 +141,20 @@ namespace web
 		{
 			if (data[i] == '%')
 			{
+				if (i + encodedSymbolSize >= data.size())
+				{
+					return result;
+				}
+
+				if (data[i + 1] == 'u')
+				{
+					constexpr size_t encodedUnicodeSymbolSize = 4;
+
+					i += encodedUnicodeSymbolSize + 1; // also add u
+
+					continue;
+				}
+
 				std::string_view percentEncodedData(data.data() + i, encodedSymbolSize);
 
 				if (std::optional<char> encodedSymbol = decodeSymbol(percentEncodedData); encodedSymbol)
@@ -149,9 +163,7 @@ namespace web
 				}
 				else
 				{
-					std::cerr << "Unknown encoded symbol: " << percentEncodedData << std::endl;
-
-					result += percentEncodedData;
+					throw std::runtime_error(std::format("Wrong encoded symbol: {}", percentEncodedData));
 				}
 
 				i += encodedSymbolSize - 1;
@@ -159,6 +171,13 @@ namespace web
 			else
 			{
 				result += data[i];
+			}
+
+			if (result.back() == '\\')
+			{
+				result.pop_back();
+
+				result += '/';
 			}
 		}
 
@@ -346,8 +365,8 @@ constexpr std::optional<std::string_view> encodeSymbol(char symbol)
 	if (symbol >= 0x20 && symbol < 0x7F)
 	{
 		// https://www.tunnelsup.com/html-escape-codes/
-		if (symbol <= 0x2F || 
-			(symbol >= 0x3A && symbol <= 0x40) || 
+		if (symbol <= 0x2F ||
+			(symbol >= 0x3A && symbol <= 0x40) ||
 			(symbol >= 0x5B && symbol <= 0x60) ||
 			symbol >= 0x7B && symbol <= 0x7E)
 		{
@@ -364,14 +383,14 @@ std::optional<char> decodeSymbol(std::string_view symbol)
 		{
 			std::unordered_map<std::string, char, web::InsensitiveStringHash, web::InsensitiveStringEqual> result;
 
-			for (size_t i = 0x20; i < 0x7F; i++)
+			for (size_t i = 0x01; i <= 0xFF; i++)
 			{
 				result.try_emplace((std::ostringstream() << std::hex << "%" << i).str(), static_cast<char>(i));
 			}
 
 			return result;
 		}();
-	
+
 	auto it = symbols.find(std::string(symbol));
 
 	return it != symbols.end() ? it->second : std::optional<char>();
