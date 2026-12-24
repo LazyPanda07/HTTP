@@ -134,6 +134,27 @@ namespace web
 	std::string decodeUrl(std::string_view data)
 	{
 		constexpr size_t encodedSymbolSize = 3;
+		auto replaceAll = [](std::string& source, std::string_view oldValue, std::string_view newValue) -> void
+			{
+				if (source.find(oldValue) == std::string::npos)
+				{
+					return;
+				}
+
+				std::boyer_moore_horspool_searcher searcher(oldValue.begin(), oldValue.end());
+
+				while (true)
+				{
+					std::string::iterator it = std::search(source.begin(), source.end(), searcher);
+
+					if (it == source.end())
+					{
+						break;
+					}
+
+					source.replace(it, it + oldValue.size(), newValue);
+				}
+			};
 
 		std::string result;
 
@@ -143,7 +164,7 @@ namespace web
 			{
 				if (i + encodedSymbolSize >= data.size())
 				{
-					return result;
+					throw std::runtime_error(std::format("Wrong encode data: {}", std::string_view(data.data() + i)));
 				}
 
 				if (data[i + 1] == 'u')
@@ -180,6 +201,9 @@ namespace web
 				result += '/';
 			}
 		}
+
+		replaceAll(result, "....", "..");
+		replaceAll(result, "//", "/");
 
 		return result;
 	}
