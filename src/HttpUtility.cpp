@@ -10,7 +10,7 @@
 #include "HttpParserException.h"
 #include "HttpParser.h"
 
-static constexpr std::optional<std::string_view> encodeSymbol(char symbol);
+static constexpr std::optional<std::string> encodeSymbol(char symbol);
 
 static std::optional<char> decodeSymbol(std::string_view symbol);
 
@@ -107,7 +107,7 @@ namespace web
 {
 	std::string getHTTPLibraryVersion()
 	{
-		std::string version = "1.18.1";
+		std::string version = "1.18.2";
 
 		return version;
 	}
@@ -118,7 +118,7 @@ namespace web
 
 		for (char symbol : data)
 		{
-			if (std::optional<std::string_view> encodedSymbol = encodeSymbol(symbol); encodedSymbol)
+			if (std::optional<std::string> encodedSymbol = encodeSymbol(symbol); encodedSymbol)
 			{
 				result += *encodedSymbol;
 			}
@@ -133,7 +133,28 @@ namespace web
 
 	std::string decodeUrl(std::string_view data)
 	{
-		static constexpr size_t encodedSymbolSize = 3;
+		constexpr size_t encodedSymbolSize = 3;
+		auto replaceAll = [](std::string& source, std::string_view oldValue, std::string_view newValue) -> void
+			{
+				if (source.find(oldValue) == std::string::npos)
+				{
+					return;
+				}
+
+				std::boyer_moore_horspool_searcher searcher(oldValue.begin(), oldValue.end());
+
+				while (true)
+				{
+					std::string::iterator it = std::search(source.begin(), source.end(), searcher);
+
+					if (it == source.end())
+					{
+						break;
+					}
+
+					source.replace(it, it + oldValue.size(), newValue);
+				}
+			};
 
 		std::string result;
 
@@ -141,6 +162,20 @@ namespace web
 		{
 			if (data[i] == '%')
 			{
+				if (i + encodedSymbolSize >= data.size())
+				{
+					throw std::runtime_error(std::format("Wrong encode data: {}", std::string_view(data.data() + i)));
+				}
+
+				if (data[i + 1] == 'u')
+				{
+					constexpr size_t encodedUnicodeSymbolSize = 4;
+
+					i += encodedUnicodeSymbolSize + 1; // also add u
+
+					continue;
+				}
+
 				std::string_view percentEncodedData(data.data() + i, encodedSymbolSize);
 
 				if (std::optional<char> encodedSymbol = decodeSymbol(percentEncodedData); encodedSymbol)
@@ -149,9 +184,7 @@ namespace web
 				}
 				else
 				{
-					std::cerr << "Unknown encoded symbol: " << percentEncodedData << std::endl;
-
-					result += percentEncodedData;
+					throw std::runtime_error(std::format("Wrong encoded symbol: {}", percentEncodedData));
 				}
 
 				i += encodedSymbolSize - 1;
@@ -160,7 +193,17 @@ namespace web
 			{
 				result += data[i];
 			}
+
+			if (result.back() == '\\')
+			{
+				result.pop_back();
+
+				result += '/';
+			}
 		}
+
+		replaceAll(result, "....", "..");
+		replaceAll(result, "//", "/");
 
 		return result;
 	}
@@ -341,106 +384,38 @@ namespace web
 	}
 }
 
-constexpr std::optional<std::string_view> encodeSymbol(char symbol)
+constexpr std::optional<std::string> encodeSymbol(char symbol)
 {
-	switch (symbol)
+	if (symbol >= 0x20 && symbol < 0x7F)
 	{
-	case ' ':
-		return "%20";
-
-	case '!':
-		return "%21";
-
-	case '\"':
-		return "%22";
-
-	case '#':
-		return "%23";
-
-	case '$':
-		return "%24";
-
-	case '%':
-		return "%25";
-
-	case '&':
-		return "%26";
-
-	case '\'':
-		return "%27";
-
-	case '(':
-		return "%28";
-
-	case ')':
-		return "%29";
-
-	case '*':
-		return "%2A";
-
-	case '+':
-		return "%2B";
-
-	case ',':
-		return "%2C";
-
-	case '/':
-		return "%2F";
-
-	case ':':
-		return "%3A";
-
-	case ';':
-		return "%3B";
-
-	case '=':
-		return "%3D";
-
-	case '?':
-		return "%3F";
-
-	case '@':
-		return "%40";
-
-	case '[':
-		return "%5B";
-
-	case ']':
-		return "%5D";
-
-	default:
-		return std::optional<std::string_view>();
+		// https://www.tunnelsup.com/html-escape-codes/
+		if (symbol <= 0x2F ||
+			(symbol >= 0x3A && symbol <= 0x40) ||
+			(symbol >= 0x5B && symbol <= 0x60) ||
+			symbol >= 0x7B && symbol <= 0x7E)
+		{
+			return std::format("%{:X}", symbol);
+		}
 	}
+
+	return std::nullopt;
 }
 
 std::optional<char> decodeSymbol(std::string_view symbol)
 {
-	static const std::unordered_map<std::string_view, char> symbols =
-	{
-		{ "%20", ' ' },
-		{ "%21", '!' },
-		{ "%22", '\"' },
-		{ "%23", '#' },
-		{ "%24", '$' },
-		{ "%25", '%' },
-		{ "%26", '&' },
-		{ "%27", '\'' },
-		{ "%28", '(' },
-		{ "%29", ')' },
-		{ "%2A", '*' },
-		{ "%2B", '+' },
-		{ "%2C", ',' },
-		{ "%2F", '/' },
-		{ "%3A", ':' },
-		{ "%3B", ';' },
-		{ "%3D", '=' },
-		{ "%3F", '?' },
-		{ "%40", '@' },
-		{ "%5B", '[' },
-		{ "%5D", ']' }
-	};
+	static const std::unordered_map<std::string, char, web::InsensitiveStringHash, web::InsensitiveStringEqual> symbols = []()
+		{
+			std::unordered_map<std::string, char, web::InsensitiveStringHash, web::InsensitiveStringEqual> result;
 
-	auto it = symbols.find(symbol);
+			for (size_t i = 0x01; i <= 0xFF; i++)
+			{
+				result.try_emplace((std::ostringstream() << std::hex << "%" << i).str(), static_cast<char>(i));
+			}
+
+			return result;
+		}();
+
+	auto it = symbols.find(std::string(symbol));
 
 	return it != symbols.end() ? it->second : std::optional<char>();
 }

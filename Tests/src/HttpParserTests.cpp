@@ -13,9 +13,11 @@ TEST(Parser, Request)
 	web::HttpParser parser(getPostRequest());
 	const json::JsonParser& jsonParser = parser.getJson();
 	const web::HeadersMap& headers = parser.getHeaders();
+	const std::unordered_map<std::string, std::string>& queryParameters = parser.getQueryParameters();
 
 	ASSERT_EQ(parser.getMethod(), "POST");
-	ASSERT_EQ(parser.getParameters(), "post");
+	ASSERT_EQ(parser.getParameters(), "post?name=John Doe");
+	ASSERT_EQ(queryParameters.at("name"), "John Doe");
 
 	ASSERT_EQ(headers.at("Host"), "httpbin.org");
 	ASSERT_EQ(headers.at("Connection"), "close");

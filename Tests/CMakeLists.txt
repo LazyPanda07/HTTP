@@ -1,7 +1,7 @@
-cmake_minimum_required(VERSION 3.27.0)
+cmake_minimum_required(VERSION 4.0.0)
 
 set(CMAKE_CXX_STANDARD 20)
-set(GTEST_VERSION 1.17.0)
+set(GTEST_VERSION 1.18.0)
 option(WITH_ZLIB "" OFF)
 
 project(Tests)
