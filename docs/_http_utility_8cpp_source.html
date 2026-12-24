@@ -27,7 +27,7 @@
  <tbody>
  <tr id="projectrow">
   <td id="projectalign">
-   <div id="projectname">HTTP<span id="projectnumber">&#160;v1.18.2</span>
+   <div id="projectname">HTTP<span id="projectnumber">&#160;v1.18.3</span>
    </div>
   </td>
  </tr>
@@ -227,7 +227,7 @@ $(function(){initNavTree('_http_utility_8cpp_source.html',''); initResizable(tru
 <div class="foldopen" id="foldopen00108" data-start="{" data-end="}">
 <div class="line"><a id="l00108" name="l00108"></a><span class="lineno"><a class="line" href="namespaceweb.html#a66364f87809aeb45ca5b6f5aa0cd9dac">  108</a></span>    std::string <a class="code hl_function" href="namespaceweb.html#a66364f87809aeb45ca5b6f5aa0cd9dac">getHTTPLibraryVersion</a>()</div>
 <div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span>    {</div>
-<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span>        std::string version = <span class="stringliteral">&quot;1.18.2&quot;</span>;</div>
+<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span>        std::string version = <span class="stringliteral">&quot;1.18.3&quot;</span>;</div>
 <div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span> </div>
 <div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span>        <span class="keywordflow">return</span> version;</div>
 <div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span>    }</div>
@@ -286,7 +286,7 @@ $(function(){initNavTree('_http_utility_8cpp_source.html',''); initResizable(tru
 <div class="line"><a id="l00162" name="l00162"></a><span class="lineno">  162</span>        {</div>
 <div class="line"><a id="l00163" name="l00163"></a><span class="lineno">  163</span>            <span class="keywordflow">if</span> (data[i] == <span class="charliteral">&#39;%&#39;</span>)</div>
 <div class="line"><a id="l00164" name="l00164"></a><span class="lineno">  164</span>            {</div>
-<div class="line"><a id="l00165" name="l00165"></a><span class="lineno">  165</span>                <span class="keywordflow">if</span> (i + encodedSymbolSize &gt;= data.size())</div>
+<div class="line"><a id="l00165" name="l00165"></a><span class="lineno">  165</span>                <span class="keywordflow">if</span> (i + encodedSymbolSize &gt; data.size())</div>
 <div class="line"><a id="l00166" name="l00166"></a><span class="lineno">  166</span>                {</div>
 <div class="line"><a id="l00167" name="l00167"></a><span class="lineno">  167</span>                    <span class="keywordflow">throw</span> std::runtime_error(std::format(<span class="stringliteral">&quot;Wrong encode data: {}&quot;</span>, std::string_view(data.data() + i)));</div>
 <div class="line"><a id="l00168" name="l00168"></a><span class="lineno">  168</span>                }</div>
