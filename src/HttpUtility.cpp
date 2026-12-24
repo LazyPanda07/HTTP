@@ -107,7 +107,7 @@ namespace web
 {
 	std::string getHTTPLibraryVersion()
 	{
-		std::string version = "1.18.2";
+		std::string version = "1.18.3";
 
 		return version;
 	}
@@ -162,7 +162,7 @@ namespace web
 		{
 			if (data[i] == '%')
 			{
-				if (i + encodedSymbolSize >= data.size())
+				if (i + encodedSymbolSize > data.size())
 				{
 					throw std::runtime_error(std::format("Wrong encode data: {}", std::string_view(data.data() + i)));
 				}

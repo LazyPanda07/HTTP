@@ -49,16 +49,6 @@ TEST(Builder, POST)
 		.build(json);
 	json::JsonParser parser = web::HttpParser(postRequest).getJson();
 
-	std::string test = getPostRequest();
-
-	/*for (size_t i = 0; i < std::min(test.size(), postRequest.size()); i++)
-	{
-		if (test[i] != postRequest[i])
-		{
-			std::cout << "Index: " << i << ' ' << test[i] << ' ' << postRequest[i] << std::endl;
-		}
-	}*/
-
 	ASSERT_EQ(postRequest.size(), getPostRequest().size()) << postRequest;
 
 	ASSERT_NE(postRequest.find("Host: httpbin.org"), std::string::npos);
