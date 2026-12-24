@@ -37,8 +37,7 @@ TEST(Builder, POST)
 
 	std::string postRequest = web::HttpBuilder()
 		.postRequest()
-		.parameters("post")
-		.queryParameters("name", "John Doe")
+		.parametersWithRoute("post", "name", "John Doe")
 		.headers
 		(
 			"Host", "httpbin.org",
@@ -49,6 +48,16 @@ TEST(Builder, POST)
 		)
 		.build(json);
 	json::JsonParser parser = web::HttpParser(postRequest).getJson();
+
+	std::string test = getPostRequest();
+
+	/*for (size_t i = 0; i < std::min(test.size(), postRequest.size()); i++)
+	{
+		if (test[i] != postRequest[i])
+		{
+			std::cout << "Index: " << i << ' ' << test[i] << ' ' << postRequest[i] << std::endl;
+		}
+	}*/
 
 	ASSERT_EQ(postRequest.size(), getPostRequest().size()) << postRequest;
 
@@ -77,7 +86,7 @@ TEST(Builder, CONNECT)
 			"Proxy-Authorization", "basic aGVsbG86d29ybGQ="
 		).
 		build();
-	
+
 	ASSERT_NE(connectRequest.find("CONNECT server.example.com:80 HTTP/1.1"), std::string::npos);
 	ASSERT_NE(connectRequest.find("Host: server.example.com:80"), std::string::npos);
 	ASSERT_NE(connectRequest.find("Proxy-Authorization: basic aGVsbG86d29ybGQ="), std::string::npos);

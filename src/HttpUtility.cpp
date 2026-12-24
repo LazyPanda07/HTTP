@@ -10,7 +10,7 @@
 #include "HttpParserException.h"
 #include "HttpParser.h"
 
-static constexpr std::optional<std::string_view> encodeSymbol(char symbol);
+static constexpr std::optional<std::string> encodeSymbol(char symbol);
 
 static std::optional<char> decodeSymbol(std::string_view symbol);
 
@@ -118,7 +118,7 @@ namespace web
 
 		for (char symbol : data)
 		{
-			if (std::optional<std::string_view> encodedSymbol = encodeSymbol(symbol); encodedSymbol)
+			if (std::optional<std::string> encodedSymbol = encodeSymbol(symbol); encodedSymbol)
 			{
 				result += *encodedSymbol;
 			}
@@ -360,7 +360,7 @@ namespace web
 	}
 }
 
-constexpr std::optional<std::string_view> encodeSymbol(char symbol)
+constexpr std::optional<std::string> encodeSymbol(char symbol)
 {
 	if (symbol >= 0x20 && symbol < 0x7F)
 	{
@@ -370,7 +370,7 @@ constexpr std::optional<std::string_view> encodeSymbol(char symbol)
 			(symbol >= 0x5B && symbol <= 0x60) ||
 			symbol >= 0x7B && symbol <= 0x7E)
 		{
-			return std::format("%%{:X}", symbol);
+			return std::format("%{:X}", symbol);
 		}
 	}
 

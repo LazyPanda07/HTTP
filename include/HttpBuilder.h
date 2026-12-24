@@ -107,7 +107,7 @@ namespace web
 		/// @param value 
 		/// @param ...args 
 		/// @return Self
-		template<typename StringT, typename T, typename... Args>
+		template<std::convertible_to<std::string_view> StringT, typename T, typename... Args>
 		HttpBuilder& queryParameters(StringT&& name, T&& value, Args&&... args);
 
 		template<typename... Args>
@@ -314,11 +314,9 @@ namespace web
 		return result;
 	}
 
-	template<typename StringT, typename T, typename... Args>
+	template<std::convertible_to<std::string_view> StringT, typename T, typename... Args>
 	HttpBuilder& HttpBuilder::queryParameters(StringT&& name, T&& value, Args&&... args)
 	{
-		static_assert(std::convertible_to<decltype(name), std::string_view>, "Wrong StringT type");
-
 		if (_parameters.empty())
 		{
 			_parameters = "/?";
