@@ -154,6 +154,50 @@ namespace web
 		}
 	}
 
+	void HttpParser::parseCookies()
+	{
+		auto it = headers.find("Cookie");
+
+		if (it == headers.end())
+		{
+			return;
+		}
+
+		std::string_view header = it->second;
+
+		// TODO: Add HttpOnly and Secure support
+
+		while (header.size())
+		{
+			size_t separator = header.find(';');
+			std::string_view pair = header.substr(0, separator);
+
+			while (pair.size() && std::isspace(static_cast<unsigned char>(pair.front())))
+			{
+				pair.remove_prefix(1);
+			}
+
+			while (pair.size() && std::isspace(static_cast<unsigned char>(pair.back())))
+			{
+				pair.remove_suffix(1);
+			}
+
+			size_t equals = pair.find('=');
+
+			if (equals != std::string_view::npos && equals > 0)
+			{
+				cookies.emplace(pair.substr(0, equals), pair.substr(equals + 1));
+			}
+
+			if (separator == std::string_view::npos)
+			{
+				break;
+			}
+
+			header.remove_prefix(separator + 1);
+		}
+	}
+
 	void HttpParser::parseChunkEncoded(std::string_view httpMessage, bool isUtf8)
 	{
 		size_t chunksStart = httpMessage.find(crlfcrlf);
@@ -294,7 +338,7 @@ namespace web
 
 	}
 
-	HttpParser::HttpParser(const std::string& httpMessage)
+	HttpParser::HttpParser(std::string_view httpMessage)
 	{
 		this->parse(httpMessage);
 	}
@@ -498,6 +542,7 @@ namespace web
 		}
 
 		this->parseContentType();
+		this->parseCookies();
 	}
 
 	const std::string& HttpParser::getMethod() const
@@ -563,6 +608,11 @@ namespace web
 	const std::vector<Multipart>& HttpParser::getMultiparts() const
 	{
 		return multiparts;
+	}
+
+	const std::unordered_map<std::string, std::string>& HttpParser::getCookies() const
+	{
+		return cookies;
 	}
 
 	HttpParser::operator bool() const

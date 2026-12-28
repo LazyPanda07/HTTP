@@ -37,6 +37,7 @@ namespace web
 		std::unordered_map<std::string, std::string, InsensitiveStringHash, InsensitiveStringEqual> headers;
 		std::vector<Multipart> multiparts;
 		std::unordered_map<std::string, std::string> queryParameters;
+		std::unordered_map<std::string, std::string> cookies;
 		json::JsonParser jsonParser;
 		std::pair<int, std::string> response;	// code - response message
 		std::string method;
@@ -58,6 +59,8 @@ namespace web
 
 		void parseContentType();
 
+		void parseCookies();
+
 	private:
 		void parseChunkEncoded(std::string_view httpMessage, bool isUtf8);
 
@@ -70,7 +73,7 @@ namespace web
 	public:
 		HttpParser();
 
-		HttpParser(const std::string& httpMessage);
+		HttpParser(std::string_view httpMessage);
 
 		HttpParser(const std::vector<char>& httpMessage);
 
@@ -117,6 +120,8 @@ namespace web
 		const std::string& getRawData() const;
 
 		const std::vector<Multipart>& getMultiparts() const;
+
+		const std::unordered_map<std::string, std::string>& getCookies() const;
 
 		operator bool() const;
 

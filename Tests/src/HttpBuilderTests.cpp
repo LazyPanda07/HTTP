@@ -105,3 +105,19 @@ TEST(Builder, WrongHTTPVersion)
 {
 	ASSERT_THROW(web::HttpBuilder("HTTP.1/0"), std::runtime_error);
 }
+
+TEST(Builder, Cookies)
+{
+	web::HttpBuilder builder;
+	std::string data = builder.
+		headers("Content-Type", "text/html").
+		responseCode(web::ResponseCodes::ok).
+		cookies
+		(
+			"session_id", "abc123",
+			"Path", "/",
+			"SameSite", "Lax"
+		).build("OK");
+
+	ASSERT_TRUE(data.find("Set-Cookie: session_id=abc123; Path=/; SameSite=Lax") != std::string::npos) << data;
+}
