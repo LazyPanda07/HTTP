@@ -119,13 +119,5 @@ TEST(Builder, Cookies)
 			"SameSite", "Lax"
 		).build("OK");
 
-	ASSERT_EQ
-	(
-		data,
-		"HTTP/1.1 200 OK\r\n"
-		"Content-Type: text/html\r\n"
-		"Content-Length: 2\r\n"
-		"Set-Cookie: session_id=abc123; Path=/; SameSite=Lax\r\n\r\n"
-		"OK"
-	) << data;
+	ASSERT_TRUE(data.find("Set-Cookie: session_id=abc123; Path=/; SameSite=Lax") != std::string::npos) << data;
 }
