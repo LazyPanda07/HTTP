@@ -46,6 +46,7 @@ namespace web
 		std::string _headers;
 		std::string _HTTPVersion;
 		std::vector<std::string> _chunks;
+		std::vector<std::pair<std::string, std::string>> _cookies;
 		bool _partialChunks;
 
 	public:
@@ -173,6 +174,15 @@ namespace web
 		 */
 		HttpBuilder& partialChunks();
 
+		/**
+		 * @brief Add cookie
+		 * @param name Cookie name
+		 * @param value Cookie value
+		 * @return A reference to the HttpBuilder instance (allows method chaining).
+		 */
+		template<std::convertible_to<std::string_view> StringT, typename T, typename... Args>
+		HttpBuilder& cookies(StringT&& name, T&& value, Args&&... args);
+
 		/// @brief Append header - value
 		/// @tparam StringT 
 		/// @tparam T 
@@ -267,6 +277,19 @@ namespace web
 		else if (_chunks.size())
 		{
 			additionalHeaders["Transfer-Encoding"] = "chunked";
+		}
+
+		if (_cookies.size())
+		{
+			std::string& header = additionalHeaders["Set-Cookie"];
+
+			for (const auto& [name, value] : _cookies)
+			{
+				header += std::format("{}={}; ", name, value);
+			}
+
+			header.pop_back(); // ' '
+			header.pop_back(); // ;
 		}
 
 		if (method.empty())
@@ -369,6 +392,40 @@ namespace web
 		}
 
 		return this->queryParameters(std::forward<Args>(args)...);
+	}
+
+	template<std::convertible_to<std::string_view> StringT, typename T, typename... Args>
+	HttpBuilder& HttpBuilder::cookies(StringT&& name, T&& value, Args&&... args)
+	{
+		static_assert(sizeof...(args) % 2 == 0, "Missing cookie value");
+
+		if constexpr (std::convertible_to<std::string_view, decltype(value)>)
+		{
+			_cookies.emplace_back(name, static_cast<std::string_view>(value));
+		}
+		else if constexpr (std::constructible_from<std::string, decltype(value)>)
+		{
+			_cookies.emplace_back(name, std::string(value));
+		}
+		else if constexpr (std::convertible_to<std::string, decltype(value)>)
+		{
+			_cookies.emplace_back(name, static_cast<std::string>(value));
+		}
+		else if constexpr (std::is_arithmetic_v<std::remove_cvref_t<decltype(value)>>)
+		{
+			_cookies.emplace_back(name, std::to_string(value));
+		}
+		else
+		{
+			static_assert(false, "Wrong cookie value type");
+		}
+
+		if constexpr (sizeof...(args))
+		{
+			return this->cookies(std::forward<Args>(args)...);
+		}
+
+		return *this;
 	}
 
 	template<typename StringT, typename T, typename... Args>

@@ -144,6 +144,20 @@ TEST(Parser, RequestWithoutSpaces)
 	ASSERT_EQ(headers.at("Accept"), "*/*");
 }
 
+TEST(Parser, Cookies)
+{
+	constexpr std::string_view data =
+		"GET /profile HTTP/1.1\r\n"
+		"Host: example.com\r\n"
+		"Cookie: session_id=abc123; theme=dark\r\n\r\n";
+
+	web::HttpParser parser(data);
+	const std::unordered_map<std::string, std::string>& cookies = parser.getCookies();
+
+	ASSERT_EQ(cookies.at("session_id"), "abc123");
+	ASSERT_EQ(cookies.at("theme"), "dark");
+}
+
 #ifdef __WITH_ZLIB__
 TEST(Parser, Deflate)
 {
